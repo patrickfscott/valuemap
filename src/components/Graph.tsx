@@ -272,9 +272,16 @@ export function Graph({ ticker }: { ticker: string }) {
   );
 }
 
-function renderLabel(n: GraphNode): string {
-  if (n.ticker) return `${n.ticker}\n${truncate(n.name, 26)}`;
-  return truncate(n.name, 28);
+function renderLabel(n: GraphNode) {
+  if (n.ticker) {
+    return (
+      <div className="leading-tight">
+        <div className="font-mono text-[11px] opacity-80">{n.ticker}</div>
+        <div>{truncate(n.name, 26)}</div>
+      </div>
+    );
+  }
+  return <div className="leading-tight">{truncate(n.name, 28)}</div>;
 }
 
 function truncate(s: string, n: number) {

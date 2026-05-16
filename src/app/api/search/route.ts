@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema } from "@/db";
-import { sql, eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 
