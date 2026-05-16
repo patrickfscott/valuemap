@@ -41,9 +41,31 @@ function htmlToPlainText(html: string): string {
     .trim();
 }
 
-function findFirstMatch(text: string, regex: RegExp): number {
-  const m = regex.exec(text);
-  return m ? m.index : -1;
+function findAllMatches(text: string, regex: RegExp): number[] {
+  const flags = regex.flags.includes("g") ? regex.flags : regex.flags + "g";
+  const re = new RegExp(regex.source, flags);
+  const out: number[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    out.push(m.index);
+    if (m.index === re.lastIndex) re.lastIndex++;
+  }
+  return out;
+}
+
+// 10-Ks list each item in the Table of Contents and again in the body. Skip
+// matches whose following window looks like a TOC row (dotted leaders + page
+// numbers, no long prose); prefer the first match followed by real prose.
+function pickBodyMatch(text: string, indices: number[]): number {
+  if (indices.length === 0) return -1;
+  if (indices.length === 1) return indices[0];
+  for (const idx of indices) {
+    const window = text.slice(idx, idx + 2000);
+    const looksLikeTocRow = /\.{5,}\s*\d+/.test(window.slice(0, 400));
+    const hasLongSentence = /[A-Za-z][^\n]{200,}/.test(window);
+    if (hasLongSentence && !looksLikeTocRow) return idx;
+  }
+  return indices[indices.length - 1];
 }
 
 function findNextItemBoundary(text: string, fromIndex: number): number {
@@ -63,7 +85,7 @@ export function extractSections(html: string): ExtractedSection[] {
   const sections: ExtractedSection[] = [];
 
   for (const { key, regex } of SECTION_PATTERNS) {
-    const start = findFirstMatch(text, regex);
+    const start = pickBodyMatch(text, findAllMatches(text, regex));
     if (start === -1) continue;
     const end = findNextItemBoundary(text, start);
     let chunk = text.slice(start, end).trim();
